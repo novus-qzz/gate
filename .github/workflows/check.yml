@@ -44,26 +44,15 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Validate worker secret
+      - name: Run pipeline (local direct SSTP check)
         env:
-          DOMAIN: ${{ secrets.DOMAIN }}
-        run: |
-          if [ -z "${DOMAIN}" ]; then
-            echo "::error::未配置检测地址。请在仓库 Settings → Secrets and variables → Actions 中新增 Secret：DOMAIN（只填 Worker 的 host，例如 abc.workers.dev）"
-            exit 1
-          fi
-          echo "检测域名已配置：${DOMAIN}"
-
-      - name: Run pipeline
-        env:
-          CHECK_WORKER: "https://${{ secrets.DOMAIN }}/check?sstp=vpn:vpn@"
           CHECK_CONCURRENCY: ${{ github.event.inputs.concurrency || '20' }}
           CHECK_TIMEOUT: ${{ github.event.inputs.timeout || '25' }}
           MAX_CHECK_NODES: ${{ github.event.inputs.max_nodes || '150' }}
           CHECK_RETRIES: '1'
           EDGE_PER_NODE: '3'
           MIN_SUCCESS_RATIO: '0'
-        run: python vpngate.py
+        run: python run_local.py
 
       - name: Ensure GitHub Pages is enabled
         env:
