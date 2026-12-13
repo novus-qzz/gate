@@ -1,15 +1,15 @@
 name: VPN Gate Node Check
 
 # 模板仓库默认不自动运行；Fork 后如需定时更新，取消下方 schedule 两行的 # 注释即可。
-# 额度建议：Cloudflare Workers 免费日额 10 万次，设每 2~4 小时一次（如 '0 */2 * * *'），
+# 额度建议：Cloudflare Workers 免费日额 10 万次，设每 2~4 小时一次（如 '0 \*/2 \* \* \*'），
 # 单次检测约消耗 150~200 次请求（全天仅占 ~2%）；仓库连续 60 天无提交会自动暂停定时任务。
 
 on:
-  # schedule:
-  #   - cron: '0 */2 * * *'
-  workflow_dispatch:
+  schedule:
+    - cron: '0 \*/2 \* \* \*'
+  workflow\_dispatch:
     inputs:
-      max_nodes:
+      max\_nodes:
         description: '最多检测多少个节点（默认 150 保护 CF 免费额度，0 = 全部）'
         required: false
         default: '150'
@@ -52,7 +52,7 @@ jobs:
         env:
           DOMAIN: ${{ secrets.DOMAIN }}
         run: |
-          if [ -z "${DOMAIN}" ]; then
+          if \[ -z "${DOMAIN}" \]; then
             echo "::error::未配置检测地址。请在仓库 Settings → Secrets and variables → Actions 中新增 Secret：DOMAIN（只填 Worker 的 host，例如 abc.workers.dev）"
             exit 1
           fi
@@ -60,36 +60,36 @@ jobs:
 
       - name: Run pipeline
         env:
-          CHECK_WORKER: "https://${{ secrets.DOMAIN }}/check?sstp=vpn:vpn@"
-          CHECK_CONCURRENCY: ${{ github.event.inputs.concurrency || '20' }}
-          CHECK_TIMEOUT: ${{ github.event.inputs.timeout || '25' }}
-          MAX_CHECK_NODES: ${{ github.event.inputs.max_nodes || '150' }}
-          CHECK_RETRIES: '1'
-          EDGE_PER_NODE: '3'
-          MIN_SUCCESS_RATIO: '0'
+          CHECK\_WORKER: "https://${{ secrets.DOMAIN }}/check?sstp=vpn:vpn@"
+          CHECK\_CONCURRENCY: ${{ github.event.inputs.concurrency || '20' }}
+          CHECK\_TIMEOUT: ${{ github.event.inputs.timeout || '25' }}
+          MAX\_CHECK\_NODES: ${{ github.event.inputs.max\_nodes || '150' }}
+          CHECK\_RETRIES: '1'
+          EDGE\_PER\_NODE: '3'
+          MIN\_SUCCESS\_RATIO: '0'
         run: python vpngate.py
 
       - name: Ensure GitHub Pages is enabled
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH\_TOKEN: ${{ secrets.GITHUB\_TOKEN }}
         run: |
           set -u
-          api="https://api.github.com/repos/${GITHUB_REPOSITORY}/pages"
-          auth=(-H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
+          api="https://api.github.com/repos/${GITHUB\_REPOSITORY}/pages"
+          auth=(-H "Authorization: Bearer ${GH\_TOKEN}" -H "Accept: application/vnd.github+json")
 
-          status=$(curl -sS -o /tmp/pages.json -w '%{http_code}' "${auth[@]}" "${api}")
+          status=$(curl -sS -o /tmp/pages.json -w '%{http\_code}' "${auth\[@\]}" "${api}")
           echo "GET ${api} -> ${status}"
 
-          if [ "${status}" = "200" ]; then
+          if \[ "${status}" = "200" \]; then
             echo "GitHub Pages 已启用"
             exit 0
           fi
 
-          if [ "${status}" = "404" ]; then
+          if \[ "${status}" = "404" \]; then
             # 创建站点必须用 POST，且 workflow 构建类型不接受 source 字段
-            create=$(curl -sS -o /tmp/pages-create.json -w '%{http_code}' -X POST \
-              "${auth[@]}" -H "Content-Type: application/json" \
-              -d '{"build_type":"workflow"}' "${api}")
+            create=$(curl -sS -o /tmp/pages-create.json -w '%{http\_code}' -X POST \\
+              "${auth\[@\]}" -H "Content-Type: application/json" \\
+              -d '{"build\_type":"workflow"}' "${api}")
             echo "POST ${api} -> ${create}"
             case "${create}" in
               201|204|409)
@@ -97,7 +97,7 @@ jobs:
                 sleep 10
                 exit 0
                 ;;
-              *)
+              \*)
                 echo "::error::自动启用 Pages 失败（HTTP ${create}）。请打开仓库 Settings → Pages，把 Source 选为 GitHub Actions，然后重新运行本工作流。"
                 cat /tmp/pages-create.json 2>/dev/null || true
                 exit 1
@@ -123,7 +123,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page\_url }}
     steps:
       - name: Wait for artifact propagation
         run: sleep 5
@@ -134,5 +134,5 @@ jobs:
 
       - name: Show site URL
         run: |
-          echo "订阅地址：https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/nodes.txt"
-          echo "仪表盘：  https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          echo "订阅地址：https://${{ github.repository\_owner }}.github.io/${{ github.event.repository.name }}/nodes.txt"
+          echo "仪表盘：  https://${{ github.repository\_owner }}.github.io/${{ github.event.repository.name }}/"
